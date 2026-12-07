@@ -1,0 +1,24 @@
+
+[project]
+name = "wayne-sports-league"
+version = "1.0.0"
+description = "Wayne Sports League Management System"
+requires-python = ">=3.11"
+dependencies = [
+    "Flask>=3.0,<4.0"
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--cov=wayne_league --cov-report=term-missing --cov-fail-under=80"
+
+[tool.coverage.run]
+branch = true
+source = ["wayne_league"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
