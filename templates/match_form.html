@@ -1,0 +1,216 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    {% if match %}Edit Match{% else %}Schedule Match{% endif %} | Wayne Sports League
+{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>{% if match %}Edit Match{% else %}Schedule a Match{% endif %}</h1>
+        <p>
+            {% if match %}
+                Update the fixture information.
+            {% else %}
+                Schedule a new fixture between two registered clubs.
+            {% endif %}
+        </p>
+    </div>
+
+    <a href="{{ url_for('matches') }}" class="button button-secondary">
+        Back to Matches
+    </a>
+</section>
+
+<section class="dashboard-card form-card">
+    <form method="POST" class="form">
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="home_team_id">Home Team *</label>
+
+                <select id="home_team_id" name="home_team_id" required>
+                    <option value="">Select home team</option>
+
+                    {% for team in teams %}
+                        <option
+                            value="{{ team['id'] }}"
+                            data-sport="{{ team['sport'] }}"
+                            {% if match and match['home_team_id']|string == team['id']|string %}
+                                selected
+                            {% endif %}
+                        >
+                            {{ team["name"] }} ({{ team["sport"] }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="away_team_id">Away Team *</label>
+
+                <select id="away_team_id" name="away_team_id" required>
+                    <option value="">Select away team</option>
+
+                    {% for team in teams %}
+                        <option
+                            value="{{ team['id'] }}"
+                            data-sport="{{ team['sport'] }}"
+                            {% if match and match['away_team_id']|string == team['id']|string %}
+                                selected
+                            {% endif %}
+                        >
+                            {{ team["name"] }} ({{ team["sport"] }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <p id="sport-selection-message" class="form-help">
+            Select a home team to see eligible away teams from the same sport.
+        </p>
+
+        <div class="form-group">
+            <label for="match_date">Match Date and Kick-off Time *</label>
+
+            <input
+                type="datetime-local"
+                id="match_date"
+                name="match_date"
+                value="{{ match['match_date'].replace(' ', 'T')[:16] if match and match['match_date'] else '' }}"
+                required
+            >
+
+            <small>Select the date and kick-off time.</small>
+        </div>
+
+        <div class="form-group">
+            <label for="venue">Match Venue *</label>
+
+            <input
+                type="text"
+                id="venue"
+                name="venue"
+                value="{{ match['venue'] if match else '' }}"
+                placeholder="Enter the stadium or match venue"
+                maxlength="150"
+                required
+            >
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="button button-primary">
+                {% if match %}Save Match Changes{% else %}Schedule Match{% endif %}
+            </button>
+
+            <a href="{{ url_for('matches') }}" class="button button-secondary">
+                Cancel
+            </a>
+        </div>
+
+    </form>
+</section>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const homeTeam = document.getElementById("home_team_id");
+    const awayTeam = document.getElementById("away_team_id");
+    const form = document.querySelector(".form");
+    const message = document.getElementById("sport-selection-message");
+
+    function filterAwayTeams() {
+        const selectedHomeOption =
+            homeTeam.options[homeTeam.selectedIndex];
+
+        const selectedSport = selectedHomeOption
+            ? selectedHomeOption.dataset.sport
+            : "";
+
+        const selectedAwayOption =
+            awayTeam.options[awayTeam.selectedIndex];
+
+        const previousAwayValue = awayTeam.value;
+
+        Array.from(awayTeam.options).forEach(function (option) {
+            if (!option.value) {
+                option.hidden = false;
+                option.disabled = false;
+                return;
+            }
+
+            const sameSport = !selectedSport ||
+                option.dataset.sport === selectedSport;
+
+            option.hidden = !sameSport;
+            option.disabled = !sameSport;
+        });
+
+        if (
+            selectedSport &&
+            selectedAwayOption &&
+            selectedAwayOption.value &&
+            selectedAwayOption.dataset.sport !== selectedSport
+        ) {
+            awayTeam.value = "";
+        }
+
+        if (selectedSport) {
+            message.textContent =
+                "Available away teams are restricted to " +
+                selectedSport + ".";
+        } else {
+            message.textContent =
+                "Select a home team to see eligible away teams from the same sport.";
+        }
+
+        validateTeams();
+    }
+
+    function validateTeams() {
+        const homeOption = homeTeam.options[homeTeam.selectedIndex];
+        const awayOption = awayTeam.options[awayTeam.selectedIndex];
+
+        if (!homeTeam.value || !awayTeam.value) {
+            awayTeam.setCustomValidity("");
+            return;
+        }
+
+        if (homeTeam.value === awayTeam.value) {
+            awayTeam.setCustomValidity(
+                "A club cannot play against itself. Select another away team."
+            );
+            return;
+        }
+
+        if (
+            homeOption.dataset.sport !== awayOption.dataset.sport
+        ) {
+            awayTeam.setCustomValidity(
+                "Both clubs must belong to the same sport."
+            );
+            return;
+        }
+
+        awayTeam.setCustomValidity("");
+    }
+
+    homeTeam.addEventListener("change", filterAwayTeams);
+
+    awayTeam.addEventListener("change", validateTeams);
+
+    form.addEventListener("submit", function (event) {
+        validateTeams();
+
+        if (!form.checkValidity()) {
+            event.preventDefault();
+            form.reportValidity();
+        }
+    });
+
+    // Apply the filter on initial load while preserving valid edit selections.
+    filterAwayTeams();
+});
+</script>
+{% endblock %}

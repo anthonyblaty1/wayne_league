@@ -1,0 +1,226 @@
+
+{% extends "base.html" %}
+
+{% block title %}Matches | Wayne Sports League{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>League Matches</h1>
+        <p>View fixtures, match venues, schedules, and results across all sports.</p>
+    </div>
+
+    {% if current_user and current_user["role"] == "admin" %}
+        <a href="{{ url_for('match_new') }}" class="button button-primary">
+            + Schedule Match
+        </a>
+    {% endif %}
+</section>
+
+<section class="dashboard-card">
+    <form method="GET" action="{{ url_for('matches') }}" class="sport-filter-form">
+        <div class="form-group">
+            <label for="match-sport-filter">Filter matches by sport</label>
+            <select
+                name="sport"
+                id="match-sport-filter"
+                onchange="this.form.submit()"
+            >
+                <option value="All" {% if selected_sport == "All" %}selected{% endif %}>
+                    All Sports
+                </option>
+
+                {% for sport in sports %}
+                    <option
+                        value="{{ sport }}"
+                        {% if selected_sport == sport %}selected{% endif %}
+                    >
+                        {{ sport }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <noscript>
+            <button type="submit" class="button button-primary">
+                Apply Filter
+            </button>
+        </noscript>
+    </form>
+
+    <div class="section-heading">
+        <div>
+            <h2>
+                {% if selected_sport == "All" %}
+                    Match Fixtures
+                {% else %}
+                    {{ selected_sport }} Fixtures
+                {% endif %}
+            </h2>
+            <p>
+                Showing {{ matches|length }}
+                {{ "match" if matches|length == 1 else "matches" }}
+            </p>
+        </div>
+    </div>
+
+    {% if matches %}
+        <div class="table-responsive">
+            <table class="matches-table">
+                <thead>
+                    <tr>
+                        <th>Date and Time</th>
+                        <th>Sport</th>
+                        <th>Home Club</th>
+                        <th>Score</th>
+                        <th>Away Club</th>
+                        <th>Venue</th>
+                        <th>Status</th>
+
+                        {% if current_user and current_user["role"] == "admin" %}
+                            <th>Update Result</th>
+                            <th>Actions</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for match in matches %}
+                        <tr>
+                            <td>
+                                <strong>{{ match["match_date"] }}</strong>
+                            </td>
+
+                            <td>
+                                <span class="status-badge">
+                                    {{ match["sport"] }}
+                                </span>
+                            </td>
+
+                            <td>
+                                {% if match["home_team_id"] %}
+                                    <a
+                                        href="{{ url_for('team_detail', team_id=match['home_team_id']) }}"
+                                        class="match-team-link"
+                                    >
+                                        <strong>{{ match["home_team"] }}</strong>
+                                    </a>
+                                {% else %}
+                                    <strong>{{ match["home_team"] }}</strong>
+                                {% endif %}
+                            </td>
+
+                            <td class="match-score">
+                                {% if match["status"] == "completed" %}
+                                    <strong>
+                                        {{ match["home_score"] }} - {{ match["away_score"] }}
+                                    </strong>
+                                {% elif match["status"] == "cancelled" %}
+                                    <span class="cancelled-score">Cancelled</span>
+                                {% else %}
+                                    <span class="versus-label">VS</span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if match["away_team_id"] %}
+                                    <a
+                                        href="{{ url_for('team_detail', team_id=match['away_team_id']) }}"
+                                        class="match-team-link"
+                                    >
+                                        <strong>{{ match["away_team"] }}</strong>
+                                    </a>
+                                {% else %}
+                                    <strong>{{ match["away_team"] }}</strong>
+                                {% endif %}
+                            </td>
+
+                            <td>{{ match["venue"] or "Not specified" }}</td>
+
+                            <td>
+                                <span class="status-badge status-{{ match['status'] }}">
+                                    {{ match["status"]|capitalize }}
+                                </span>
+                            </td>
+
+                            {% if current_user and current_user["role"] == "admin" %}
+                                <td>
+                                    {% if match["status"] != "cancelled" %}
+                                        <form
+                                            action="{{ url_for('match_result', match_id=match['id']) }}"
+                                            method="POST"
+                                            class="inline-form match-result-form"
+                                        >
+                                            <input
+                                                type="number"
+                                                name="home_score"
+                                                min="0"
+                                                max="99"
+                                                placeholder="Home"
+                                                value="{{ match['home_score'] if match['home_score'] is not none else '' }}"
+                                                required
+                                                aria-label="Home club score"
+                                            >
+
+                                            <input
+                                                type="number"
+                                                name="away_score"
+                                                min="0"
+                                                max="99"
+                                                placeholder="Away"
+                                                value="{{ match['away_score'] if match['away_score'] is not none else '' }}"
+                                                required
+                                                aria-label="Away club score"
+                                            >
+
+                                            <button type="submit" class="button button-small">
+                                                Save
+                                            </button>
+                                        </form>
+                                    {% else %}
+                                        <span>Unavailable</span>
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    <div class="match-actions">
+                                        <form
+                                            action="{{ url_for('match_delete', match_id=match['id']) }}"
+                                            method="POST"
+                                            onsubmit="return confirm('Are you sure you want to delete this match? This action cannot be undone.');"
+                                        >
+                                            <button
+                                                type="submit"
+                                                class="button button-danger button-small"
+                                            >
+                                                Delete
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            {% endif %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <h3>No matches found</h3>
+            <p>
+                {% if selected_sport == "All" %}
+                    No matches have been scheduled yet.
+                {% else %}
+                    No matches have been scheduled for {{ selected_sport }} yet.
+                {% endif %}
+            </p>
+
+            {% if current_user and current_user["role"] == "admin" %}
+                <a href="{{ url_for('match_new') }}" class="button button-primary">
+                    Schedule a Match
+                </a>
+            {% endif %}
+        </div>
+    {% endif %}
+</section>
+{% endblock %}
