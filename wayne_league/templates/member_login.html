@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}Member Login | Wayne Sports League{% endblock %}
+
+{% block content %}
+<section class="login-wrapper">
+    <div class="login-card">
+        <div class="login-logo">W</div>
+
+        <h1>Member Login</h1>
+        <p class="muted">
+            Sign in to your Wayne Sports League account.
+        </p>
+
+        <form method="POST" action="{{ url_for('member_login') }}">
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    placeholder="Enter your email address"
+                    autocomplete="email"
+                    required
+                    autofocus
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    placeholder="Enter your password"
+                    autocomplete="current-password"
+                    required
+                >
+            </div>
+
+            <button type="submit" class="button button-primary button-full">
+                Sign In
+            </button>
+        </form>
+
+        <p class="login-note">
+            Don't have an account?
+            <a href="{{ url_for('register') }}">Create one</a>
+        </p>
+    </div>
+</section>
+{% endblock %}

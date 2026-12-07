@@ -1,0 +1,80 @@
+
+{% extends "base.html" %}
+
+{% block title %}Administration Dashboard | Wayne Sports League{% endblock %}
+
+{% block content %}
+
+<section class="page-heading">
+    <div>
+        <p class="eyebrow">LEAGUE MANAGEMENT</p>
+        <h1>Administration Dashboard</h1>
+        <p class="muted">
+            Welcome back, {{ current_user["display_name"] }}.
+            Manage league information from one central location.
+        </p>
+    </div>
+
+    <span class="role-badge">Administrator</span>
+</section>
+
+<section class="welcome-panel">
+    <div>
+        <h2>Wayne Sports League Administration</h2>
+        <p>
+            Manage clubs, player registrations, fixtures, match results,
+            league news, and submitted reports.
+        </p>
+    </div>
+
+    <div class="welcome-symbol">W</div>
+</section>
+
+<section class="section-heading">
+    <h2>Management Tools</h2>
+    <p class="muted">
+        Select an area to manage league information.
+    </p>
+</section>
+
+<div class="dashboard-grid">
+
+    <a href="{{ url_for('teams') }}" class="dashboard-card">
+        <span class="card-icon">⚽</span>
+        <h3>Teams</h3>
+        <p>Register, edit, and manage participating clubs.</p>
+    </a>
+
+    <a href="{{ url_for('players') }}" class="dashboard-card">
+        <span class="card-icon">👥</span>
+        <h3>Players</h3>
+        <p>Register players and manage club rosters.</p>
+    </a>
+
+    <a href="{{ url_for('matches') }}" class="dashboard-card">
+        <span class="card-icon">📅</span>
+        <h3>Matches</h3>
+        <p>Create fixtures, update scores, and manage match records.</p>
+    </a>
+
+    <a href="{{ url_for('standings') }}" class="dashboard-card">
+        <span class="card-icon">🏆</span>
+        <h3>Standings</h3>
+        <p>Review league rankings and team statistics.</p>
+    </a>
+
+    <a href="{{ url_for('news') }}" class="dashboard-card">
+        <span class="card-icon">📰</span>
+        <h3>League News</h3>
+        <p>Publish and manage league announcements.</p>
+    </a>
+
+    <a href="{{ url_for('reports') }}" class="dashboard-card">
+        <span class="card-icon">📋</span>
+        <h3>Manage Reports</h3>
+        <p>Review submitted reports, update their status, and delete reports.</p>
+    </a>
+
+</div>
+
+{% endblock %}

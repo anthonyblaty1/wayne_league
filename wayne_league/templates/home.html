@@ -1,0 +1,151 @@
+
+{% extends "base.html" %}
+
+{% block title %}Home | Wayne Sports League{% endblock %}
+
+{% block content %}
+
+<section class="home-hero">
+    <div class="home-hero-content">
+        <p class="eyebrow">WELCOME TO THE LEAGUE</p>
+
+        <h1>Wayne Sports League</h1>
+
+        <p class="hero-description">
+            Follow the action across multiple sports. Discover our clubs,
+            explore player profiles, follow fixtures and results, and
+            stay updated with league news.
+        </p>
+
+        <div class="hero-actions">
+            <a href="{{ url_for('matches') }}" class="button button-primary">
+                View Fixtures & Results
+            </a>
+
+            <a href="{{ url_for('teams') }}" class="button button-secondary">
+                Explore Our Clubs
+            </a>
+        </div>
+    </div>
+
+    <div class="home-hero-symbol">
+        <span>W</span>
+        <small>SPORTS LEAGUE</small>
+    </div>
+</section>
+
+<section class="home-intro">
+    <p class="eyebrow">DISCOVER THE LEAGUE</p>
+    <h2>More Sports. More Competition. One League.</h2>
+    <p>
+        Wayne Sports League brings together clubs and players from
+        different sporting disciplines. Choose your sport and follow
+        the competition.
+    </p>
+</section>
+
+<section class="home-sports-section">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">OUR SPORTING DISCIPLINES</p>
+            <h2>Explore Our Sports</h2>
+            <p>Discover clubs competing in each sporting discipline.</p>
+        </div>
+
+        <a href="{{ url_for('teams') }}" class="button button-secondary">
+            All Clubs
+        </a>
+    </div>
+
+    <div class="home-sports-grid">
+        {% for sport in sports %}
+            <a
+                href="{{ url_for('teams', sport=sport) }}"
+                class="home-sport-card"
+            >
+                <span class="home-sport-label">WAYNE SPORTS LEAGUE</span>
+
+                <h3>{{ sport }}</h3>
+
+                <p>
+                    {{ sport_counts[sport] }}
+                    {{ "club" if sport_counts[sport] == 1 else "clubs" }}
+                    registered
+                </p>
+
+                <span class="feature-link">Explore {{ sport }} &rarr;</span>
+            </a>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="home-feature-grid">
+
+    <a href="{{ url_for('teams') }}" class="home-feature-card">
+        <span class="card-icon">CLUBS</span>
+        <h3>Our Clubs</h3>
+        <p>
+            Explore participating clubs, their identities, home grounds,
+            sporting disciplines, and team information.
+        </p>
+        <span class="feature-link">Explore clubs &rarr;</span>
+    </a>
+
+    <a href="{{ url_for('players') }}" class="home-feature-card">
+        <span class="card-icon">PLAYERS</span>
+        <h3>Players</h3>
+        <p>
+            Discover player profiles, positions, shirt numbers,
+            and club affiliations.
+        </p>
+        <span class="feature-link">View players &rarr;</span>
+    </a>
+
+    <a href="{{ url_for('matches') }}" class="home-feature-card">
+        <span class="card-icon">MATCHES</span>
+        <h3>Fixtures & Results</h3>
+        <p>
+            Keep track of upcoming fixtures and see the results
+            of completed matches across our sports.
+        </p>
+        <span class="feature-link">View matches &rarr;</span>
+    </a>
+
+    <a href="{{ url_for('standings') }}" class="home-feature-card">
+        <span class="card-icon">TABLE</span>
+        <h3>League Standings</h3>
+        <p>
+            Follow club positions and competition progress
+            through the league tables.
+        </p>
+        <span class="feature-link">View standings &rarr;</span>
+    </a>
+
+    <a href="{{ url_for('news') }}" class="home-feature-card">
+        <span class="card-icon">NEWS</span>
+        <h3>League News</h3>
+        <p>
+            Read the latest announcements, updates,
+            and news from around the league.
+        </p>
+        <span class="feature-link">Read news &rarr;</span>
+    </a>
+
+</section>
+
+<section class="home-bottom-banner">
+    <div>
+        <p class="eyebrow">THE GAME STARTS HERE</p>
+        <h2>Stay connected with Wayne Sports League.</h2>
+        <p>
+            Follow your favourite clubs and never miss an important
+            fixture or league update.
+        </p>
+    </div>
+
+    <a href="{{ url_for('teams') }}" class="button button-primary">
+        Explore the Clubs
+    </a>
+</section>
+
+{% endblock %}
