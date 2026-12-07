@@ -1,0 +1,109 @@
+
+{% extends "base.html" %}
+
+{% block title %}League News | Wayne Sports League{% endblock %}
+
+{% block content %}
+
+<section class="news-hero">
+    <div class="news-hero-content">
+        <p class="eyebrow">WAYNE SPORTS LEAGUE</p>
+        <h1>League News & Updates</h1>
+        <p>
+            Stay informed with the latest announcements, match updates,
+            club developments, and stories from across the league.
+        </p>
+    </div>
+
+    {% if current_user and current_user["role"] == "admin" %}
+        <a href="{{ url_for('news_new') }}" class="button button-primary">
+            + Publish News
+        </a>
+    {% endif %}
+</section>
+
+<section class="news-section">
+
+    <div class="news-section-heading">
+        <div>
+            <p class="eyebrow">THE LATEST</p>
+            <h2>Latest Stories</h2>
+            <p class="muted">What's happening across Wayne Sports League.</p>
+        </div>
+
+        {% if news %}
+            <span class="news-count">
+                {{ news|length }} {{ "Article" if news|length == 1 else "Articles" }}
+            </span>
+        {% endif %}
+    </div>
+
+    {% if news %}
+
+        <div class="news-grid">
+            {% for article in news %}
+                <article class="news-card">
+
+                    <div class="news-card-top">
+                        <span class="news-category">LEAGUE UPDATE</span>
+
+                        <span class="news-date">
+                            <span aria-hidden="true">📅</span>
+                            {% if article["created_at"] %}
+                                {{ article["created_at"] }}
+                            {% else %}
+                                Date unavailable
+                            {% endif %}
+                        </span>
+                    </div>
+
+                    <div class="news-card-body">
+                        <h3>{{ article["title"] }}</h3>
+
+                        <div class="news-content">
+                            {{ article["body"] }}
+                        </div>
+                    </div>
+
+                    {% if current_user and current_user["role"] == "admin" %}
+                        <div class="news-card-footer">
+                            <span class="admin-label">ADMIN CONTROLS</span>
+
+                            <form
+                                method="POST"
+                                action="{{ url_for('news_delete', news_id=article['id']) }}"
+                                onsubmit="return confirm('Are you sure you want to delete this article? This action cannot be undone.');"
+                            >
+                                <button type="submit" class="button button-danger button-small">
+                                    Delete Article
+                                </button>
+                            </form>
+                        </div>
+                    {% endif %}
+
+                </article>
+            {% endfor %}
+        </div>
+
+    {% else %}
+
+        <div class="news-empty-state">
+            <div class="empty-news-icon">📰</div>
+            <h2>No news published yet</h2>
+            <p>
+                There are currently no league announcements or articles.
+                Please check back later for the latest updates.
+            </p>
+
+            {% if current_user and current_user["role"] == "admin" %}
+                <a href="{{ url_for('news_new') }}" class="button button-primary">
+                    Publish the First Article
+                </a>
+            {% endif %}
+        </div>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

@@ -1,0 +1,113 @@
+
+{% extends "base.html" %}
+
+{% block title %}League Standings | Wayne Sports League{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>League Standings</h1>
+        <p>Track team performance and rankings across all league sports.</p>
+    </div>
+</section>
+
+<section class="dashboard-card">
+    <form method="GET" action="{{ url_for('standings') }}"
+          class="sport-filter-form">
+        <div class="form-group">
+            <label for="sport">Select Sport</label>
+            <select id="sport" name="sport"
+                    onchange="this.form.submit()">
+                {% for sport in sports %}
+                    <option value="{{ sport }}"
+                        {% if selected_sport == sport %}selected{% endif %}>
+                        {{ sport }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <noscript>
+            <button type="submit" class="btn btn-primary">
+                View Standings
+            </button>
+        </noscript>
+    </form>
+
+    <div class="section-heading">
+        <h2>{{ selected_sport }} Competition Table</h2>
+        <span>{{ standings|length }} teams</span>
+    </div>
+
+    {% if standings %}
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Position</th>
+                        <th>Team</th>
+                        <th>Played</th>
+                        <th>Won</th>
+                        <th>Drawn</th>
+                        <th>Lost</th>
+
+                        {% if selected_sport == "Football" %}
+                            <th>GF</th>
+                            <th>GA</th>
+                            <th>GD</th>
+                        {% endif %}
+
+                        <th>Points</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for team in standings %}
+                        <tr>
+                            <td><strong>{{ loop.index }}</strong></td>
+                            <td><strong>{{ team["team"] }}</strong></td>
+                            <td>{{ team["played"] }}</td>
+                            <td>{{ team["won"] }}</td>
+                            <td>{{ team["drawn"] }}</td>
+                            <td>{{ team["lost"] }}</td>
+
+                            {% if selected_sport == "Football" %}
+                                <td>{{ team["goals_for"] }}</td>
+                                <td>{{ team["goals_against"] }}</td>
+                                <td>{{ team["goal_difference"] }}</td>
+                            {% endif %}
+
+                            <td><strong>{{ team["points"] }}</strong></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if selected_sport == "Football" %}
+            <div class="table-legend">
+                <p><strong>GF:</strong> Goals For</p>
+                <p><strong>GA:</strong> Goals Against</p>
+                <p><strong>GD:</strong> Goal Difference</p>
+                <p><strong>Points:</strong> 3 for a win, 1 for a draw.</p>
+            </div>
+        {% else %}
+            <div class="table-legend">
+                <p>
+                    <strong>Note:</strong>
+                    This is a provisional league table using 3 points
+                    for a win and 1 point for a draw. Official
+                    sport-specific scoring rules may differ.
+                </p>
+            </div>
+        {% endif %}
+    {% else %}
+        <div class="empty-state">
+            <h3>No standings available for {{ selected_sport }}</h3>
+            <p>
+                Standings will appear here when clubs in this sport
+                have played matches.
+            </p>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

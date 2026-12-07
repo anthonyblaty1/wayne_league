@@ -1,0 +1,177 @@
+
+{% extends "base.html" %}
+
+{% block title %}Reports | Wayne Sports League{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>Match-Day Reports</h1>
+        <p>Record incidents, concerns, and other league-related reports.</p>
+    </div>
+</section>
+
+{% if current_user and current_user["role"] == "admin" %}
+
+    <section class="dashboard-card">
+        <h2>Submit a Report</h2>
+        <p class="form-description">
+            Record a match-day incident or other issue requiring attention.
+        </p>
+
+        <form action="{{ url_for('reports') }}" method="POST" class="form-grid">
+
+            <div class="form-group full-width">
+                <label for="title">Report Title *</label>
+                <input
+                    type="text"
+                    id="title"
+                    name="title"
+                    maxlength="150"
+                    placeholder="Enter a short report title"
+                    required
+                >
+            </div>
+
+            <div class="form-group full-width">
+                <label for="category">Report Category *</label>
+                <select id="category" name="category" required>
+                    <option value="">Select a category</option>
+                    <option value="Match Incident">Match Incident</option>
+                    <option value="Player Conduct">Player Conduct</option>
+                    <option value="Referee Concern">Referee Concern</option>
+                    <option value="Safety Concern">Safety Concern</option>
+                    <option value="Equipment Issue">Equipment Issue</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+
+            <div class="form-group full-width">
+                <label for="details">Report Details *</label>
+                <textarea
+                    id="details"
+                    name="details"
+                    rows="5"
+                    maxlength="5000"
+                    placeholder="Describe the issue or incident..."
+                    required
+                ></textarea>
+            </div>
+
+            <div class="form-group full-width">
+                <button type="submit" class="button button-primary">
+                    Submit Report
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <section class="dashboard-card">
+        <div class="section-heading">
+            <h2>Submitted Reports</h2>
+            <span>{{ reports|length }} reports</span>
+        </div>
+
+        {% if reports %}
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Title</th>
+                            <th>Category</th>
+                            <th>Submitted By</th>
+                            <th>Date Submitted</th>
+                            <th>Details</th>
+                            <th>Status</th>
+                            <th>Review</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for report in reports %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+
+                                <td>
+                                    <strong>{{ report["title"] }}</strong>
+                                </td>
+
+                                <td>{{ report["category"] }}</td>
+
+                                <td>
+                                    {{ report["display_name"] or "Administrator" }}
+                                </td>
+
+                                <td>{{ report["created_at"] }}</td>
+
+                                <td class="report-details">
+                                    {{ report["details"] }}
+                                </td>
+
+                                <td>
+                                    <span class="status-badge status-{{ report['status'] }}">
+                                        {{ report["status"]|capitalize }}
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <form
+                                        action="{{ url_for('report_status', report_id=report['id']) }}"
+                                        method="POST"
+                                        class="report-review-form"
+                                    >
+                                        <select name="status" required>
+                                            <option value="pending"
+                                                {% if report["status"] == "pending" %}selected{% endif %}>
+                                                Pending
+                                            </option>
+
+                                            <option value="reviewed"
+                                                {% if report["status"] == "reviewed" %}selected{% endif %}>
+                                                Reviewed
+                                            </option>
+
+                                            <option value="resolved"
+                                                {% if report["status"] == "resolved" %}selected{% endif %}>
+                                                Resolved
+                                            </option>
+                                        </select>
+
+                                        <button type="submit" class="button button-small">
+                                            Update
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <h3>No reports submitted</h3>
+                <p>Reports submitted by administrators will appear here.</p>
+            </div>
+        {% endif %}
+    </section>
+
+{% else %}
+
+    <section class="dashboard-card">
+        <div class="empty-state">
+            <h3>Administrator Access Required</h3>
+            <p>
+                Match-day reports are managed by league administrators.
+                Please log in with an administrator account to submit or
+                review reports.
+            </p>
+
+            <a href="{{ url_for('login') }}" class="button button-primary">
+                Administrator Login
+            </a>
+        </div>
+    </section>
+
+{% endif %}
+{% endblock %}

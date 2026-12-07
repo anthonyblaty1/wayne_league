@@ -1,0 +1,59 @@
+
+{% extends "base.html" %}
+
+{% block title %}Publish News | Wayne Sports League{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>Publish League News</h1>
+        <p>Create an announcement or publish a league update.</p>
+    </div>
+
+    <a href="{{ url_for('news') }}" class="button button-secondary">
+        Back to News
+    </a>
+</section>
+
+<section class="form-section">
+    <div class="card">
+        <div class="card-body">
+            <form method="POST">
+                <div class="form-group">
+                    <label for="title">Article Title</label>
+                    <input
+                        type="text"
+                        id="title"
+                        name="title"
+                        maxlength="160"
+                        required
+                        placeholder="Enter the article title"
+                        value="{{ request.form.get('title', '') }}"
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="body">Article Content</label>
+                    <textarea
+                        id="body"
+                        name="body"
+                        rows="10"
+                        required
+                        placeholder="Write your league news article here..."
+                    >{{ request.form.get('body', '') }}</textarea>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="button button-primary">
+                        Publish Article
+                    </button>
+
+                    <a href="{{ url_for('news') }}" class="button button-secondary">
+                        Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}
