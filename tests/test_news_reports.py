@@ -1,0 +1,175 @@
+
+"""Tests for news and match report management."""
+
+from wayne_league.repositories import get_news, get_reports
+
+
+def test_public_news_page(client):
+    response = client.get("/news")
+
+    assert response.status_code == 200
+
+
+def test_admin_can_publish_news(admin_client):
+    response = admin_client.post(
+        "/news/new",
+        data={
+            "title": "Test League Announcement",
+            "body": "This is a test announcement.",
+        },
+        follow_redirects=True,
+    )
+
+    assert response.status_code == 200
+    assert b"Test League Announcement" in response.data
+
+
+def test_news_rejects_empty_fields(admin_client):
+    response = admin_client.post(
+        "/news/new",
+        data={
+            "title": "",
+            "body": "",
+        },
+        follow_redirects=True,
+    )
+
+    assert response.status_code == 200
+    assert b"Enter both a news title and article" in response.data
+
+
+def test_admin_can_delete_news(admin_client, app):
+    admin_client.post(
+        "/news/new",
+        data={
+            "title": "Temporary News",
+            "body": "Temporary article content.",
+        },
+    )
+
+    with app.app_context():
+        article = get_news()
+
+        article_id = next(
+            item["id"]
+            for item in article
+            if item["title"] == "Temporary News"
+        )
+
+    response = admin_client.post(
+        f"/news/{article_id}/delete",
+        follow_redirects=True,
+    )
+
+    assert response.status_code == 200
+
+
+def test_reports_page_requires_admin(client):
+    response = client.get("/reports")
+
+    assert response.status_code == 302
+
+
+def test_admin_can_submit_report(admin_client):
+    response = admin_client.post(
+        "/reports",
+        data={
+            "title": "Test Incident",
+            "category": "Match Incident",
+            "details": "This is a test report.",
+        },
+        follow_redirects=True,
+    )
+
+    assert response.status_code == 200
+    assert b"Report submitted successfully" in response.data
+
+
+def test_report_rejects_missing_fields(admin_client):
+    response = admin_client.post(
+        "/reports",
+        data={
+            "title": "",
+            "category": "",
+            "details": "",
+        },
+        follow_redirects=True,
+    )
+
+    assert response.status_code == 200
+    assert b"Complete all report fields" in response.data
+
+
+def test_admin_can_update_report_status(admin_client, app):
+    admin_client.post(
+        "/reports",
+        data={
+            "title": "Status Test",
+            "category": "General",
+            "details": "Testing status updates.",
+        },
+    )
+
+    with app.app_context():
+        reports = get_reports()
+        report_id = next(
+            report["id"]
+            for report in reports
+            if report["title"] == "Status Test"
+        )
+
+    response = admin_client.post(
+        f"/reports/{report_id}/status",
+        data={"status": "resolved"},
+        follow_redirects=True,
+    )
+
+    assert response.status_code == 200
+
+
+def test_report_rejects_invalid_status(admin_client, app):
+    admin_client.post(
+        "/reports",
+        data={
+            "title": "Invalid Status Test",
+            "category": "General",
+            "details": "Testing invalid status.",
+        },
+    )
+
+    with app.app_context():
+        report_id = get_reports()[0]["id"]
+
+    response = admin_client.post(
+        f"/reports/{report_id}/status",
+        data={"status": "invalid"},
+        follow_redirects=True,
+    )
+
+    assert response.status_code == 200
+    assert b"Select a valid report status" in response.data
+
+
+def test_admin_can_delete_report(admin_client, app):
+    admin_client.post(
+        "/reports",
+        data={
+            "title": "Delete Test",
+            "category": "General",
+            "details": "This report will be deleted.",
+        },
+    )
+
+    with app.app_context():
+        report_id = next(
+            report["id"]
+            for report in get_reports()
+            if report["title"] == "Delete Test"
+        )
+
+    response = admin_client.post(
+        f"/reports/{report_id}/delete",
+        follow_redirects=True,
+    )
+
+    assert response.status_code == 200
