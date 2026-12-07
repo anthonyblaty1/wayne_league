@@ -1,0 +1,137 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    {% if player %}Edit Player{% else %}Register Player{% endif %} | Wayne Sports League
+{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>{% if player %}Edit Player{% else %}Register Player{% endif %}</h1>
+        <p>
+            {% if player %}
+                Update the player's profile and team information.
+            {% else %}
+                Add a player to one of the league's registered clubs.
+            {% endif %}
+        </p>
+    </div>
+
+    <a href="{{ url_for('players') }}" class="button button-secondary">
+        Back to Players
+    </a>
+</section>
+
+<section class="dashboard-card form-card">
+    <form method="POST" class="form">
+
+        <div class="form-group">
+            <label for="name">Player's Full Name *</label>
+            <input
+                type="text"
+                id="name"
+                name="name"
+                value="{{ player['name'] if player else '' }}"
+                placeholder="Enter the player's full name"
+                maxlength="120"
+                required
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="team_id">Team *</label>
+            <select id="team_id" name="team_id" required>
+                <option value="">Select a team</option>
+
+                {% for team in teams %}
+                    <option
+                        value="{{ team['id'] }}"
+                        {% if player and player['team_id']|string == team['id']|string %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ team["name"] }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="position">Playing Position *</label>
+                <select id="position" name="position" required>
+                    <option value="">Select position</option>
+
+                    {% for position in [
+                        "Goalkeeper",
+                        "Defender",
+                        "Midfielder",
+                        "Forward"
+                    ] %}
+                        <option
+                            value="{{ position }}"
+                            {% if player and player["position"] == position %}
+                                selected
+                            {% endif %}
+                        >
+                            {{ position }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="jersey_number">Jersey Number *</label>
+                <input
+                    type="number"
+                    id="jersey_number"
+                    name="jersey_number"
+                    value="{{ player['jersey_number'] if player and player['jersey_number'] is not none else '' }}"
+                    placeholder="e.g. 10"
+                    min="1"
+                    max="99"
+                    required
+                >
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="nationality">Nationality</label>
+                <input
+                    type="text"
+                    id="nationality"
+                    name="nationality"
+                    value="{{ player['nationality'] if player else '' }}"
+                    placeholder="e.g. Kenyan"
+                    maxlength="80"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="goals">Goals Scored</label>
+                <input
+                    type="number"
+                    id="goals"
+                    name="goals"
+                    value="{{ player['goals'] if player and player['goals'] is not none else 0 }}"
+                    min="0"
+                    max="999"
+                >
+                <small>Enter the player's current total goals.</small>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="button button-primary">
+                {% if player %}Save Changes{% else %}Register Player{% endif %}
+            </button>
+
+            <a href="{{ url_for('players') }}" class="button button-secondary">
+                Cancel
+            </a>
+        </div>
+    </form>
+</section>
+{% endblock %}

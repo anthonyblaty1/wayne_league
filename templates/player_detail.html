@@ -1,0 +1,95 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ player["name"] }} | Wayne Sports League{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>Player Profile</h1>
+        <p>Player information and performance statistics.</p>
+    </div>
+
+    <a href="{{ url_for('players') }}" class="button button-secondary">
+        Back to Players
+    </a>
+</section>
+
+<section class="content-section">
+    <div class="card player-profile-card">
+        <div class="card-body">
+            <div class="player-profile">
+                <div class="player-avatar">
+                    {{ player["name"][0] }}
+                </div>
+
+                <div class="player-profile-info">
+                    <h2>{{ player["name"] }}</h2>
+                    <p>{{ player["position"] }}</p>
+
+                    <p>
+                        <strong>Club:</strong>
+                        <a href="{{ url_for('teams') }}">
+                            {{ player["team_name"] }}
+                        </a>
+                    </p>
+
+                    <p>
+                        <strong>Nationality:</strong>
+                        {{ player["nationality"] }}
+                    </p>
+
+                    <p>
+                        <strong>Jersey Number:</strong>
+                        {{ player["jersey_number"] }}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="content-section">
+    <h2>Player Statistics</h2>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <span class="stat-label">Goals Scored</span>
+            <strong class="stat-value">{{ player["goals"] }}</strong>
+        </div>
+
+        <div class="stat-card">
+            <span class="stat-label">Jersey Number</span>
+            <strong class="stat-value">{{ player["jersey_number"] }}</strong>
+        </div>
+
+        <div class="stat-card">
+            <span class="stat-label">Playing Position</span>
+            <strong class="stat-value stat-text-value">
+                {{ player["position"] }}
+            </strong>
+        </div>
+    </div>
+</section>
+
+{% if current_user and current_user["role"] == "admin" %}
+    <section class="content-section">
+        <a
+            href="{{ url_for('player_edit', player_id=player['id']) }}"
+            class="button button-primary"
+        >
+            Edit Player
+        </a>
+
+        <form
+            method="POST"
+            action="{{ url_for('player_delete', player_id=player['id']) }}"
+            onsubmit="return confirm('Are you sure you want to delete this player?');"
+        >
+            <button type="submit" class="button button-danger">
+                Delete Player
+            </button>
+        </form>
+    </section>
+{% endif %}
+{% endblock %}

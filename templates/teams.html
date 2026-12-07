@@ -1,0 +1,154 @@
+
+{% extends "base.html" %}
+
+{% block title %}Teams | Wayne Sports League{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>League Teams</h1>
+        <p>Explore clubs participating in Wayne Sports League across different sports.</p>
+    </div>
+
+    {% if current_user and current_user["role"] == "admin" %}
+        <a href="{{ url_for('team_new') }}" class="button button-primary">
+            + Register Team
+        </a>
+    {% endif %}
+</section>
+
+<section class="dashboard-card">
+    <div class="section-heading">
+        <h2>Registered Teams</h2>
+        <span>{{ teams|length }} teams</span>
+    </div>
+
+    <form method="GET" action="{{ url_for('teams') }}" class="form-row">
+        <div class="form-group">
+            <label for="sport">Filter by Sport</label>
+            <select
+                id="sport"
+                name="sport"
+                onchange="this.form.submit()"
+            >
+                <option
+                    value="All"
+                    {% if selected_sport == "All" %}selected{% endif %}
+                >
+                    All Sports
+                </option>
+
+                {% for sport in sports %}
+                    <option
+                        value="{{ sport }}"
+                        {% if selected_sport == sport %}selected{% endif %}
+                    >
+                        {{ sport }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <noscript>
+            <button type="submit" class="button button-primary">
+                Apply Filter
+            </button>
+        </noscript>
+    </form>
+
+    {% if teams %}
+        <div class="teams-grid">
+            {% for team in teams %}
+                <article class="team-card">
+                    <a
+                        href="{{ url_for('team_detail', team_id=team['id']) }}"
+                        class="team-card-main"
+                        aria-label="View {{ team['name'] }} details"
+                    >
+                        <div class="team-card-logo">
+                            {% if team["logo"] %}
+                                <img
+                                    src="{{ url_for('static', filename=team['logo']) }}"
+                                    alt="{{ team['name'] }} logo"
+                                    loading="lazy"
+                                >
+                            {% else %}
+                                <div class="team-logo-placeholder">
+                                    {{ team["name"][:1] }}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="team-card-info">
+                            <h3>{{ team["name"] }}</h3>
+
+                            <p class="team-city">
+                                {{ team["city"] or "City not provided" }}
+                            </p>
+
+                            <span class="team-details-link">
+                                View team details →
+                            </span>
+                        </div>
+                    </a>
+
+                    <div class="team-card-meta">
+                        <div>
+                            <span>Sport</span>
+                            <strong>{{ team["sport"] }}</strong>
+                        </div>
+
+                        <div>
+                            <span>Home stadium</span>
+                            <strong>{{ team["stadium"] or "Not specified" }}</strong>
+                        </div>
+
+                        <div>
+                            <span>Founded</span>
+                            <strong>{{ team["founded"] or "Unknown" }}</strong>
+                        </div>
+                    </div>
+
+                    {% if current_user and current_user["role"] == "admin" %}
+                        <div class="team-card-actions">
+                            <a
+                                href="{{ url_for('team_edit', team_id=team['id']) }}"
+                                class="button button-secondary"
+                            >
+                                Edit Team
+                            </a>
+                        </div>
+                    {% endif %}
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <h3>No teams found</h3>
+
+            <p>
+                {% if selected_sport == "All" %}
+                    There are currently no registered teams.
+                {% else %}
+                    There are currently no teams registered for {{ selected_sport }}.
+                {% endif %}
+            </p>
+
+            {% if selected_sport != "All" %}
+                <a
+                    href="{{ url_for('teams') }}"
+                    class="button button-secondary"
+                >
+                    View All Sports
+                </a>
+            {% endif %}
+
+            {% if current_user and current_user["role"] == "admin" %}
+                <a href="{{ url_for('team_new') }}" class="button button-primary">
+                    Register a Team
+                </a>
+            {% endif %}
+        </div>
+    {% endif %}
+</section>
+{% endblock %}
