@@ -1,0 +1,162 @@
+
+{% extends "base.html" %}
+
+{% block title %}Players | Wayne Sports League{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>League Players</h1>
+        <p>Discover players representing clubs across Wayne Sports League.</p>
+    </div>
+
+    {% if current_user and current_user["role"] == "admin" %}
+        <a href="{{ url_for('player_new') }}" class="button button-primary">
+            + Register Player
+        </a>
+    {% endif %}
+</section>
+
+<section class="dashboard-card">
+    <form method="GET" action="{{ url_for('players') }}" class="sport-filter-form">
+        <div class="form-group">
+            <label for="player-sport-filter">Filter players by sport</label>
+            <select
+                name="sport"
+                id="player-sport-filter"
+                onchange="this.form.submit()"
+            >
+                <option value="All" {% if selected_sport == "All" %}selected{% endif %}>
+                    All Sports
+                </option>
+
+                {% for sport in sports %}
+                    <option
+                        value="{{ sport }}"
+                        {% if selected_sport == sport %}selected{% endif %}
+                    >
+                        {{ sport }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <noscript>
+            <button type="submit" class="button button-primary">
+                Apply Filter
+            </button>
+        </noscript>
+    </form>
+
+    <div class="section-heading">
+        <div>
+            <h2>
+                {% if selected_sport == "All" %}
+                    Player Directory
+                {% else %}
+                    {{ selected_sport }} Players
+                {% endif %}
+            </h2>
+            <p>
+                Showing {{ players|length }}
+                {{ "player" if players|length == 1 else "players" }}
+            </p>
+        </div>
+    </div>
+
+    {% if players %}
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Player</th>
+                        <th>Sport</th>
+                        <th>Club</th>
+                        <th>Position</th>
+                        <th>Jersey Number</th>
+                        <th>Nationality</th>
+
+                        {% if current_user and current_user["role"] == "admin" %}
+                            <th>Actions</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for player in players %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+
+                            <td>
+                                <a
+                                    href="{{ url_for('player_detail', player_id=player['id']) }}"
+                                    class="player-name-link"
+                                >
+                                    <strong>{{ player["name"] }}</strong>
+                                </a>
+                            </td>
+
+                            <td>
+                                <span class="status-badge">
+                                    {{ player["sport"] }}
+                                </span>
+                            </td>
+
+                            <td>
+                                {% if player["team_id"] %}
+                                    <a href="{{ url_for('team_detail', team_id=player['team_id']) }}">
+                                        {{ player["team_name"] or "View Club" }}
+                                    </a>
+                                {% else %}
+                                    {{ player["team_name"] or "Unassigned" }}
+                                {% endif %}
+                            </td>
+
+                            <td>{{ player["position"] or "Not specified" }}</td>
+
+                            <td>
+                                {% if player["jersey_number"] is not none %}
+                                    #{{ player["jersey_number"] }}
+                                {% else %}
+                                    Not assigned
+                                {% endif %}
+                            </td>
+
+                            <td>{{ player["nationality"] or "Not specified" }}</td>
+
+                            {% if current_user and current_user["role"] == "admin" %}
+                                <td>
+                                    <a
+                                        href="{{ url_for('player_edit', player_id=player['id']) }}"
+                                        class="button button-secondary"
+                                    >
+                                        Edit
+                                    </a>
+                                </td>
+                            {% endif %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <h3>No players found</h3>
+            <p>
+                {% if selected_sport == "All" %}
+                    No players have been registered yet.
+                {% else %}
+                    No players have been registered for {{ selected_sport }} yet.
+                {% endif %}
+            </p>
+
+            {% if current_user and current_user["role"] == "admin" %}
+                <a href="{{ url_for('player_new') }}" class="button button-primary">
+                    Register a Player
+                </a>
+            {% endif %}
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

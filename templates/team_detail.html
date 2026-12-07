@@ -1,0 +1,140 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ team["name"] }} | Wayne Sports League{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>{{ team["name"] }}</h1>
+        <p>Club profile and squad information.</p>
+    </div>
+
+    <a href="{{ url_for('teams') }}" class="button button-secondary">
+        Back to Clubs
+    </a>
+</section>
+
+<section class="content-section">
+    <div class="card team-profile-card">
+        <div class="card-body">
+            <div class="team-profile">
+                {% if team["logo"] %}
+                    <img
+                        src="{{ url_for('static', filename=team['logo']) }}"
+                        alt="{{ team['name'] }} logo"
+                        class="team-logo-large"
+                    >
+                {% else %}
+                    <div class="team-logo-placeholder">
+                        {{ team["name"][0] }}
+                    </div>
+                {% endif %}
+
+                <div class="team-profile-info">
+                    <h2>{{ team["name"] }}</h2>
+                    <p><strong>City:</strong> {{ team["city"] }}</p>
+                    <p><strong>Home Stadium:</strong> {{ team["stadium"] }}</p>
+                    <p><strong>Founded:</strong> {{ team["founded"] }}</p>
+                </div>
+            </div>
+
+            {% if current_user and current_user["role"] == "admin" %}
+                <div class="card-actions">
+                    <a
+                        href="{{ url_for('team_edit', team_id=team['id']) }}"
+                        class="button button-primary"
+                    >
+                        Edit Club
+                    </a>
+
+                    <form
+                        method="POST"
+                        action="{{ url_for('team_delete', team_id=team['id']) }}"
+                        onsubmit="return confirm('Deleting this club may also delete its players and matches. Continue?');"
+                    >
+                        <button type="submit" class="button button-danger">
+                            Delete Club
+                        </button>
+                    </form>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<section class="content-section">
+    <div class="section-heading">
+        <div>
+            <h2>Club Squad</h2>
+            <p>Players registered with {{ team["name"] }}.</p>
+        </div>
+
+        {% if current_user and current_user["role"] == "admin" %}
+            <a href="{{ url_for('player_new') }}" class="button button-primary">
+                Add Player
+            </a>
+        {% endif %}
+    </div>
+
+    {% if players %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Number</th>
+                        <th>Player</th>
+                        <th>Position</th>
+                        <th>Nationality</th>
+                        <th>Goals</th>
+                        {% if current_user and current_user["role"] == "admin" %}
+                            <th>Actions</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for player in players %}
+                        <tr>
+                            <td>{{ player["jersey_number"] }}</td>
+                            <td>
+                                <a href="{{ url_for('player_detail', player_id=player['id']) }}">
+                                    {{ player["name"] }}
+                                </a>
+                            </td>
+                            <td>{{ player["position"] }}</td>
+                            <td>{{ player["nationality"] }}</td>
+                            <td>{{ player["goals"] }}</td>
+
+                            {% if current_user and current_user["role"] == "admin" %}
+                                <td>
+                                    <a
+                                        href="{{ url_for('player_edit', player_id=player['id']) }}"
+                                        class="button button-small button-secondary"
+                                    >
+                                        Edit
+                                    </a>
+
+                                    <form
+                                        method="POST"
+                                        action="{{ url_for('player_delete', player_id=player['id']) }}"
+                                        onsubmit="return confirm('Delete this player?');"
+                                    >
+                                        <button type="submit" class="button button-danger button-small">
+                                            Delete
+                                        </button>
+                                    </form>
+                                </td>
+                            {% endif %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <p>No players have been registered for this club yet.</p>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

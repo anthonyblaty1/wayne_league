@@ -1,0 +1,162 @@
+
+{% extends "base.html" %}
+
+{% block title %}
+    {% if team %}Edit Team{% else %}Register Team{% endif %} | Wayne Sports League
+{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <h1>{% if team %}Edit Team{% else %}Register a Team{% endif %}</h1>
+        <p>
+            {% if team %}
+                Update the club's information and logo.
+            {% else %}
+                Add a new club to Wayne Sports League.
+            {% endif %}
+        </p>
+    </div>
+
+    <a href="{{ url_for('teams') }}" class="button button-secondary">
+        Back to Teams
+    </a>
+</section>
+
+<section class="dashboard-card form-card">
+    <form
+        method="POST"
+        enctype="multipart/form-data"
+        class="form"
+    >
+        <div class="form-group">
+            <label for="name">Team Name *</label>
+            <input
+                type="text"
+                id="name"
+                name="name"
+                value="{{ team['name'] if team else '' }}"
+                placeholder="e.g. Riverside FC"
+                required
+                maxlength="100"
+            >
+        </div>
+
+
+        <div class="form-group">
+            <label for="sport">Sport *</label>
+
+            <select id="sport" name="sport" required>
+                {% for sport in sports %}
+                    <option
+                        value="{{ sport }}"
+                        {% if team and team["sport"] == sport %}
+                            selected
+                        {% elif not team and sport == "Football" %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ sport }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            <small>Select the sport in which this club competes.</small>
+        </div>
+
+        
+        <div class="form-row">
+            <div class="form-group">
+                <label for="city">City *</label>
+                <input
+                    type="text"
+                    id="city"
+                    name="city"
+                    value="{{ team['city'] if team else '' }}"
+                    placeholder="e.g. Riverside"
+                    required
+                    maxlength="100"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="stadium">Home Stadium *</label>
+                <input
+                    type="text"
+                    id="stadium"
+                    name="stadium"
+                    value="{{ team['stadium'] if team else '' }}"
+                    placeholder="e.g. Weir Park"
+                    required
+                    maxlength="150"
+                >
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="founded">Year Founded</label>
+                <input
+                    type="number"
+                    id="founded"
+                    name="founded"
+                    value="{{ team['founded'] if team and team['founded'] else '' }}"
+                    placeholder="e.g. 1921"
+                    min="1800"
+                    max="2100"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="colour">Team Colour</label>
+                <input
+                    type="color"
+                    id="colour"
+                    name="colour"
+                    value="{{ team['colour'] if team and team['colour'] else '#1F6FEB' }}"
+                >
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="logo">Team Logo</label>
+
+            {% if team and team["logo"] %}
+                <div class="current-team-logo">
+                    <img
+                        src="{{ url_for('static', filename=team['logo']) }}"
+                        alt="{{ team['name'] }} logo"
+                    >
+                    <p>Current team logo</p>
+                </div>
+            {% endif %}
+
+            <input
+                type="file"
+                id="logo"
+                name="logo"
+                accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+            >
+
+            <small>
+                Accepted formats: PNG, JPG, JPEG and WEBP.
+                {% if team %}
+                    Leave this field empty to keep the existing logo.
+                {% else %}
+                    Upload the club's logo.
+                {% endif %}
+            </small>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="button button-primary">
+                {% if team %}Save Changes{% else %}Register Team{% endif %}
+            </button>
+
+            <a href="{{ url_for('teams') }}" class="button button-secondary">
+                Cancel
+            </a>
+        </div>
+    </form>
+</section>
+{% endblock %}
