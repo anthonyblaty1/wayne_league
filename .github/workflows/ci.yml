@@ -1,0 +1,23 @@
+name: CI
+
+on: [pull_request, push]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt pytest pytest-cov ruff
+
+      - name: Run Ruff linter
+        run: ruff check .
+
+      - name: Run tests and coverage
+        run: pytest --cov=wayne_league --cov-branch --cov-report=term-missing --cov-fail-under=80
