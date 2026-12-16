@@ -1,6 +1,10 @@
 
 """Tests for news and match report management."""
 
+import csv
+import io
+import json
+
 from wayne_league.repositories import get_news, get_reports
 
 
@@ -173,3 +177,70 @@ def test_admin_can_delete_report(admin_client, app):
     )
 
     assert response.status_code == 200
+
+
+def test_admin_can_export_reports_json(admin_client):
+    admin_client.post(
+        "/reports",
+        data={
+            "title": "JSON Export Test",
+            "category": "Match Incident",
+            "details": "Testing JSON export.",
+        },
+    )
+
+    response = admin_client.get("/reports/export/json")
+
+    assert response.status_code == 200
+    assert response.mimetype == "application/json"
+    assert "reports.json" in response.headers["Content-Disposition"]
+
+    records = json.loads(response.data)
+    assert any(
+        record["title"] == "JSON Export Test"
+        for record in records
+    )
+
+
+def test_admin_can_export_reports_csv(admin_client):
+    admin_client.post(
+        "/reports",
+        data={
+            "title": "CSV Export Test",
+            "category": "Match Incident",
+            "details": "Testing CSV export.",
+        },
+    )
+
+    response = admin_client.get("/reports/export/csv")
+
+    assert response.status_code == 200
+    assert response.mimetype == "text/csv"
+    assert "reports.csv" in response.headers["Content-Disposition"]
+
+    records = list(
+        csv.DictReader(io.StringIO(response.get_data(as_text=True)))
+    )
+    assert any(
+        record["title"] == "CSV Export Test"
+        for record in records
+    )
+
+
+def test_report_export_requires_login(client):
+    response = client.get("/reports/export/json")
+
+    assert response.status_code == 302
+
+
+def test_report_export_rejects_invalid_format(admin_client):
+    response = admin_client.get("/reports/export/xml")
+
+    assert response.status_code == 400
+
+
+def test_empty_report_json_export(admin_client):
+    response = admin_client.get("/reports/export/json")
+
+    assert response.status_code == 200
+    assert isinstance(json.loads(response.data), list)
