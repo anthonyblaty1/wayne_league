@@ -13,6 +13,7 @@ from wayne_league.patterns.strategy import (
 )
 from wayne_league.repositories import get_reports, get_user_by_id, get_user_by_username
 
+
 def authenticate_user(username: str, password: str):
     """Verify a user's credentials and return the user if valid."""
     user = get_user_by_username(username.strip())
