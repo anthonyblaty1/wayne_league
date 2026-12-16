@@ -6,7 +6,12 @@ from functools import wraps
 from flask import abort, flash, redirect, session, url_for
 from werkzeug.security import check_password_hash
 
-from wayne_league.repositories import get_user_by_id, get_user_by_username
+from wayne_league.patterns.strategy import (
+    CSVExportStrategy,
+    ExportContext,
+    JSONExportStrategy,
+)
+from wayne_league.repositories import get_reports, get_user_by_id, get_user_by_username
 
 
 def authenticate_user(username: str, password: str):
@@ -74,3 +79,18 @@ def admin_required(view):
         return view(*args, **kwargs)
 
     return wrapped_view
+
+def export_reports(file_format: str):
+    """Export match reports using the selected strategy."""
+    strategies = {
+        "csv": CSVExportStrategy(),
+        "json": JSONExportStrategy(),
+    }
+
+    if file_format not in strategies:
+        raise ValueError("Unsupported export format.")
+
+    records = [dict(report) for report in get_reports()]
+    context = ExportContext(strategies[file_format])
+
+    return context.export(records)

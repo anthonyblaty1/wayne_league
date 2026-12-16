@@ -68,9 +68,21 @@
 
     <section class="dashboard-card">
         <div class="section-heading">
-            <h2>Submitted Reports</h2>
-            <span>{{ reports|length }} reports</span>
-        </div>
+    <h2>Submitted Reports</h2>
+    <span>{{ reports|length }} reports</span>
+</div>
+
+<div style="display: flex; gap: 10px; margin-bottom: 15px;">
+    <a href="{{ url_for('report_export', file_format='csv') }}"
+       class="button button-primary">
+        Export CSV
+    </a>
+
+    <a href="{{ url_for('report_export', file_format='json') }}"
+       class="button button-primary">
+        Export JSON
+    </a>
+</div>
 
         {% if reports %}
             <div class="table-responsive">

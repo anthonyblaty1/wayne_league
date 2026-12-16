@@ -9,6 +9,7 @@ from datetime import datetime
 
 from flask import (
     Flask,
+    Response,
     abort,
     current_app,
     flash,
@@ -47,6 +48,7 @@ from wayne_league.repositories import (
 from wayne_league.services import (
     admin_required,
     authenticate_user,
+    export_reports,
     get_current_user,
     login_required,
     login_user,
@@ -1051,6 +1053,23 @@ def create_app(test_config=None):
 
         return render_template("reports.html", reports=get_reports())
 
+    @app.route("/reports/export/<file_format>")
+    @admin_required
+    def report_export(file_format):
+        """Export reports using the selected Strategy."""
+        if file_format not in {"csv", "json"}:
+            abort(400, description="Unsupported export format.")
+
+        content, mime_type = export_reports(file_format)
+
+        return Response(
+            content,
+            mimetype=mime_type,
+            headers={
+                "Content-Disposition": f"attachment; filename=reports.{file_format}"
+            },
+        )
+        
     @app.route("/reports/<int:report_id>/status", methods=["POST"])
     @admin_required
     def report_status(report_id):
