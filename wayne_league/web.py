@@ -34,6 +34,7 @@ from wayne_league.repositories import (
     get_matches,
     get_news,
     get_players,
+    get_report_notifications,
     get_reports,
     get_standings,
     get_team_by_id,
@@ -42,11 +43,11 @@ from wayne_league.repositories import (
     get_user_by_username,
     init_db,
     update_match_result,
-    update_report_status,
 )
 from wayne_league.services import (
     admin_required,
     authenticate_user,
+    change_report_status,
     edit_report_photos,
     export_reports,
     get_current_user,
@@ -60,7 +61,7 @@ from wayne_league.services import (
 
 ALLOWED_LOGO_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
 VALID_POSITIONS = {"Goalkeeper", "Defender", "Midfielder", "Forward"}
-VALID_REPORT_STATUSES = {"pending", "reviewed", "resolved"}
+VALID_REPORT_STATUSES = {"pending", "reviewed", "escalated", "resolved"}
 
 
 def allowed_logo(filename):
@@ -1054,7 +1055,10 @@ def create_app(test_config=None):
                 flash("Report submitted successfully.", "success")
                 return redirect(url_for("reports"))
 
-        return render_template("reports.html", reports=get_reports())
+        return render_template(
+            "reports.html", reports=get_reports(),
+            notifications=get_report_notifications(),
+        )
 
     @app.route("/reports/export/<file_format>")
     @admin_required
@@ -1144,7 +1148,7 @@ def create_app(test_config=None):
             flash("Select a valid report status.", "danger")
         else:
             try:
-                update_report_status(report_id, status)
+                change_report_status(report_id, status)
                 flash("Report status updated.", "success")
             except ValueError as error:
                 flash(str(error), "danger")
@@ -1171,5 +1175,8 @@ def create_app(test_config=None):
 
     with app.app_context():
         init_db()
+
+    return app
+
 
     return app
