@@ -6,6 +6,7 @@ from flask import abort, current_app, flash, redirect, session, url_for
 from werkzeug.security import check_password_hash
 
 from wayne_league.patterns.memento import EditHistory, ReportOriginator
+from wayne_league.patterns.observer import AdminNotificationObserver, EventPublisher
 from wayne_league.patterns.strategy import (
     CSVExportStrategy,
     ExportContext,
@@ -18,6 +19,7 @@ from wayne_league.repositories import (
     get_user_by_id,
     get_user_by_username,
     update_report_photos,
+    update_report_status,
 )
 
 
@@ -162,5 +164,45 @@ def redo_report_edit(report_id: int) -> bool:
 
     update_report_photos(report_id, originator.photos)
     return True
+
+
+def change_report_status(report_id: int, status: str) -> None:
+    """Validate report transitions and publish an escalation notification."""
+    user = get_current_user()
+    if user is None or user["role"] != "admin":
+        abort(403)
+
+    report = get_report_by_id(report_id)
+    if report is None:
+        raise ValueError("Report not found.")
+
+    previous = report["status"]
+    if status == previous:
+        return
+
+    transitions = {
+        "pending": {"reviewed", "resolved"},
+        "reviewed": {"escalated", "resolved"},
+        "escalated": {"resolved"},
+        "resolved": set(),
+    }
+    if status not in transitions[previous]:
+        raise ValueError("Invalid report status transition.")
+
+    message = None
+    if status == "escalated":
+        publisher = EventPublisher()
+        observer = AdminNotificationObserver()
+        publisher.subscribe(observer)
+        publisher.publish("report_escalated", {
+            "report_id": report_id,
+            "message": f"Report escalated: {report['title']}",
+        })
+        message = str(observer.notifications[0]["message"])
+
+    update_report_status(
+        report_id, status, previous_status=previous, notification=message
+    )
+
 
  
