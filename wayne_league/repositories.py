@@ -107,7 +107,7 @@ def init_db() -> None:
             details TEXT NOT NULL,
             category TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'pending'
-                CHECK(status IN ('pending', 'reviewed', 'resolved')),
+                CHECK(status IN ('pending', 'reviewed', 'escalated', 'resolved')),
             created_by INTEGER NOT NULL,
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -158,8 +158,55 @@ def init_db() -> None:
         "TEXT NOT NULL DEFAULT '[]'"
     )
 
+    migrate_report_status(db)
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS report_notifications (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            report_id INTEGER NOT NULL,
+            message TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (report_id) REFERENCES match_reports(id) ON DELETE CASCADE
+        )
+    """)
+
     seed_database(db)
     db.commit()
+
+
+def migrate_report_status(db: sqlite3.Connection) -> None:
+    """Expand the old status constraint without losing reports or photos."""
+    schema = db.execute(
+        "SELECT sql FROM sqlite_master WHERE name = 'match_reports'"
+    ).fetchone()["sql"]
+    if "'escalated'" in schema:
+        return
+
+    with db:
+        db.execute("ALTER TABLE match_reports RENAME TO match_reports_old")
+        db.execute("""
+            CREATE TABLE match_reports (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                details TEXT NOT NULL,
+                category TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending'
+                    CHECK(status IN ('pending', 'reviewed', 'escalated', 'resolved')),
+                created_by INTEGER NOT NULL REFERENCES users(id),
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                photos TEXT NOT NULL DEFAULT '[]'
+            )
+        """)
+        db.execute("""
+            INSERT INTO match_reports
+                (id, title, details, category, status, created_by,
+                 created_at, updated_at, photos)
+            SELECT id, title, details, category, status, created_by,
+                   created_at, updated_at, photos
+            FROM match_reports_old
+        """)
+        db.execute("DROP TABLE match_reports_old")
+        db.execute("CREATE INDEX idx_reports_status ON match_reports(status)")
 
 
 def add_column_if_missing(
@@ -998,24 +1045,42 @@ def get_reports():
     ).fetchall()
 
 
-def update_report_status(report_id: int, status: str) -> None:
-    """Update the review status of a report."""
-    if status not in {"pending", "reviewed", "resolved"}:
+def update_report_status(
+    report_id: int,
+    status: str,
+    *,
+    previous_status: str | None = None,
+    notification: str | None = None,
+) -> None:
+    """Save status and its notification together in one transaction."""
+    if status not in {"pending", "reviewed", "escalated", "resolved"}:
         raise ValueError("Invalid report status.")
 
-    cursor = get_db().execute(
-        """
-        UPDATE match_reports
-        SET status = ?, updated_at = CURRENT_TIMESTAMP
-        WHERE id = ?
-        """,
-        (status, report_id),
-    )
+    db = get_db()
+    with db:
+        cursor = db.execute(
+            """
+            UPDATE match_reports
+            SET status = ?, updated_at = CURRENT_TIMESTAMP
+            WHERE id = ? AND (? IS NULL OR status = ?)
+            """,
+            (status, report_id, previous_status, previous_status),
+        )
+        if cursor.rowcount == 0:
+            raise ValueError("Report not found or status changed. Refresh and try again.")
+        if notification is not None:
+            db.execute(
+                "INSERT INTO report_notifications (report_id, message) VALUES (?, ?)",
+                (report_id, notification),
+            )
 
-    get_db().commit()
 
-    if cursor.rowcount == 0:
-        raise ValueError("Report not found.")
+def get_report_notifications():
+    """Return persistent administrator notifications, newest first."""
+    return get_db().execute(
+        "SELECT * FROM report_notifications ORDER BY id DESC"
+    ).fetchall()
+
 
 def delete_report(report_id: int) -> None:
     """Delete a match report."""
@@ -1060,5 +1125,7 @@ def update_report_photos(report_id: int, photos: list[str]) -> None:
     if cursor.rowcount == 0:
         raise ValueError("Report not found.")
     db.commit()
+
+ 
 
  
