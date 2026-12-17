@@ -1,17 +1,25 @@
-
 """Authentication and authorization services for Wayne Sports League."""
-
+ 
 from functools import wraps
-
-from flask import abort, flash, redirect, session, url_for
+ 
+from flask import abort, current_app, flash, redirect, session, url_for
 from werkzeug.security import check_password_hash
-
+ 
+from wayne_league.patterns.memento import EditHistory, ReportOriginator
 from wayne_league.patterns.strategy import (
     CSVExportStrategy,
     ExportContext,
     JSONExportStrategy,
 )
-from wayne_league.repositories import get_reports, get_user_by_id, get_user_by_username
+from wayne_league.repositories import (
+    get_report_by_id,
+    get_report_photos,
+    get_reports,
+    get_user_by_id,
+    get_user_by_username,
+    update_report_photos,
+)
+ 
 
 
 def authenticate_user(username: str, password: str):
