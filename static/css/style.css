@@ -1557,3 +1557,8 @@ td select {
         width: 100%;
     }
 }
+
+.status-escalated {
+    background: #fff1d6;
+    color: #8a4500;
+}
