@@ -408,3 +408,133 @@ def test_export_context_can_switch_strategy():
     assert json.loads(content) == [
         {"club": "Coastal Rangers"},
     ]
+def test_memento_restores_photo_list():
+
+    originator = ReportOriginator(
+
+        "Match Incident",
+
+        "Incident details",
+
+        "Safety Concern",
+
+        "pending",
+
+        ["photo1.png", "photo2.png"],
+
+    )
+ 
+    snapshot = originator.save()
+ 
+    originator.edit(
+
+        "Match Incident",
+
+        "Incident details",
+
+        "Safety Concern",
+
+        "pending",
+
+        photos=["photo3.png"],
+
+    )
+ 
+    originator.restore(snapshot)
+ 
+    assert originator.photos == ["photo1.png", "photo2.png"]
+ 
+ 
+def test_photo_snapshot_is_independent():
+
+    photos = ["photo1.png"]
+ 
+    originator = ReportOriginator(
+
+        "Incident",
+
+        "Details",
+
+        "Safety Concern",
+
+        "pending",
+
+        photos,
+
+    )
+ 
+    snapshot = originator.save()
+
+    photos.append("photo2.png")
+ 
+    originator.restore(snapshot)
+ 
+    assert originator.photos == ["photo1.png"]
+ 
+ 
+def test_photo_list_undo_and_redo():
+
+    originator = ReportOriginator(
+
+        "Incident",
+
+        "Details",
+
+        "Safety Concern",
+
+        "pending",
+
+        ["photo1.png"],
+
+    )
+ 
+    history = EditHistory(originator)
+
+    history.checkpoint()
+ 
+    originator.edit(
+
+        "Incident",
+
+        "Details",
+
+        "Safety Concern",
+
+        "pending",
+
+        photos=["photo1.png", "photo2.png"],
+
+    )
+ 
+    assert history.undo() is True
+
+    assert originator.photos == ["photo1.png"]
+ 
+    assert history.redo() is True
+
+    assert originator.photos == ["photo1.png", "photo2.png"]
+ 
+ 
+def test_photo_property_returns_copy():
+
+    originator = ReportOriginator(
+
+        "Incident",
+
+        "Details",
+
+        "Safety Concern",
+
+        "pending",
+
+        ["photo1.png"],
+
+    )
+ 
+    photos = originator.photos
+
+    photos.append("photo2.png")
+ 
+    assert originator.photos == ["photo1.png"]
+
+ 

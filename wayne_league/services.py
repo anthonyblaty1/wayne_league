@@ -1,17 +1,24 @@
-
 """Authentication and authorization services for Wayne Sports League."""
 
 from functools import wraps
 
-from flask import abort, flash, redirect, session, url_for
+from flask import abort, current_app, flash, redirect, session, url_for
 from werkzeug.security import check_password_hash
 
+from wayne_league.patterns.memento import EditHistory, ReportOriginator
 from wayne_league.patterns.strategy import (
     CSVExportStrategy,
     ExportContext,
     JSONExportStrategy,
 )
-from wayne_league.repositories import get_reports, get_user_by_id, get_user_by_username
+from wayne_league.repositories import (
+    get_report_by_id,
+    get_report_photos,
+    get_reports,
+    get_user_by_id,
+    get_user_by_username,
+    update_report_photos,
+)
 
 
 def authenticate_user(username: str, password: str):
@@ -80,6 +87,7 @@ def admin_required(view):
 
     return wrapped_view
 
+
 def export_reports(file_format: str):
     """Export match reports using the selected strategy."""
     strategies = {
@@ -94,3 +102,65 @@ def export_reports(file_format: str):
     context = ExportContext(strategies[file_format])
 
     return context.export(records)
+
+
+def get_report_history(report_id: int):
+    report = get_report_by_id(report_id)
+
+    if report is None:
+        raise ValueError("Report not found.")
+
+    histories = current_app.extensions.setdefault("report_histories", {})
+    key = (session.get("user_id"), report_id)
+    photos = get_report_photos(report_id)
+
+    if key not in histories or histories[key][0].photos != photos:
+        originator = ReportOriginator(
+            report["title"],
+            report["details"],
+            report["category"],
+            report["status"],
+            photos,
+        )
+        histories[key] = (originator, EditHistory(originator))
+
+    return histories[key]
+
+
+def edit_report_photos(report_id: int, photos: list[str]) -> None:
+    originator, history = get_report_history(report_id)
+    state = originator.state
+
+    history.checkpoint()
+
+    originator.edit(
+        state["title"],
+        state["details"],
+        state["category"],
+        state["status"],
+        photos=photos,
+    )
+
+    update_report_photos(report_id, originator.photos)
+
+
+def undo_report_edit(report_id: int) -> bool:
+    originator, history = get_report_history(report_id)
+
+    if not history.undo():
+        return False
+
+    update_report_photos(report_id, originator.photos)
+    return True
+
+
+def redo_report_edit(report_id: int) -> bool:
+    originator, history = get_report_history(report_id)
+
+    if not history.redo():
+        return False
+
+    update_report_photos(report_id, originator.photos)
+    return True
+
+ 

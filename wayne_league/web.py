@@ -1,4 +1,3 @@
-
 """Flask application factory and routes for Wayne Sports League."""
 
 import os
@@ -48,11 +47,15 @@ from wayne_league.repositories import (
 from wayne_league.services import (
     admin_required,
     authenticate_user,
+    edit_report_photos,
     export_reports,
     get_current_user,
+    get_report_history,
     login_required,
     login_user,
     logout_user,
+    redo_report_edit,
+    undo_report_edit,
 )
 
 ALLOWED_LOGO_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
@@ -223,7 +226,7 @@ def create_app(test_config=None):
             sport_counts=sport_counts,
         )
 
-    
+
     @app.route("/teams")
     def teams():
         """Display clubs with an optional sport filter."""
@@ -316,7 +319,7 @@ def create_app(test_config=None):
 
         return render_template("player_detail.html", player=player)
 
-    
+
     @app.route("/matches")
     def matches():
         """Display matches with an optional sport filter."""
@@ -1069,7 +1072,68 @@ def create_app(test_config=None):
                 "Content-Disposition": f"attachment; filename=reports.{file_format}"
             },
         )
-        
+
+    @app.route("/reports/<int:report_id>/photos", methods=["POST"])
+    @admin_required
+    def report_photos(report_id):
+        try:
+            originator, _ = get_report_history(report_id)
+            photos = originator.photos
+
+            if request.form.get("action") == "remove":
+                filename = request.form.get("filename", "")
+                if filename in photos:
+                    photos.remove(filename)
+            else:
+                files = request.files.getlist("photos")
+                for file in files:
+                    if not file or not file.filename:
+                        continue
+                    filename = secure_filename(file.filename)
+                    if not allowed_logo(filename):
+                        raise ValueError("Select a valid image file.")
+                    if file.stream.seek(0, os.SEEK_END) > 5 * 1024 * 1024:
+                        raise ValueError("Each photo must be under 5 MB.")
+                    file.stream.seek(0)
+                    filename = f"{uuid.uuid4().hex}_{filename}"
+                    folder = os.path.join(current_app.instance_path, "report_photos")
+                    os.makedirs(folder, exist_ok=True)
+                    file.save(os.path.join(folder, filename))
+                    photos.append(filename)
+
+            edit_report_photos(report_id, photos)
+            flash("Report photos updated.", "success")
+        except ValueError as error:
+            flash(str(error), "danger")
+
+        return redirect(url_for("reports"))
+
+    @app.route("/reports/<int:report_id>/undo", methods=["POST"])
+    @admin_required
+    def report_undo(report_id):
+        try:
+            if undo_report_edit(report_id):
+                flash("Report edit undone.", "success")
+            else:
+                flash("Nothing to undo.", "warning")
+        except ValueError as error:
+            flash(str(error), "danger")
+
+        return redirect(url_for("reports"))
+
+    @app.route("/reports/<int:report_id>/redo", methods=["POST"])
+    @admin_required
+    def report_redo(report_id):
+        try:
+            if redo_report_edit(report_id):
+                flash("Report edit restored.", "success")
+            else:
+                flash("Nothing to redo.", "warning")
+        except ValueError as error:
+            flash(str(error), "danger")
+
+        return redirect(url_for("reports"))
+
     @app.route("/reports/<int:report_id>/status", methods=["POST"])
     @admin_required
     def report_status(report_id):
