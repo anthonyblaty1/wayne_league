@@ -95,6 +95,7 @@
                             <th>Submitted By</th>
                             <th>Date Submitted</th>
                             <th>Details</th>
+                            <th>Photos</th>
                             <th>Status</th>
                             <th>Review</th>
                         </tr>
@@ -118,8 +119,70 @@
                                 <td>{{ report["created_at"] }}</td>
 
                                 <td class="report-details">
-                                    {{ report["details"] }}
-                                </td>
+
+                                  {{ report["details"] }}
+</td>
+ 
+<td>
+<p>Saved photos:</p>
+ 
+    <pre>{{ report["photos"] }}</pre>
+ 
+    <form
+
+        action="{{ url_for('report_photos', report_id=report['id']) }}"
+
+        method="POST"
+
+        enctype="multipart/form-data"
+>
+<input
+
+            type="file"
+
+            name="photos"
+
+            accept="image/png,image/jpeg,image/webp"
+
+            multiple
+
+            required
+>
+<button type="submit" class="button button-small">
+
+            Add Photos
+</button>
+</form>
+ 
+    <form
+
+        action="{{ url_for('report_undo', report_id=report['id']) }}"
+
+        method="POST"
+
+        style="display: inline-block; margin-top: 8px;"
+>
+<button type="submit" class="button button-small">
+
+            Undo
+</button>
+</form>
+ 
+    <form
+
+        action="{{ url_for('report_redo', report_id=report['id']) }}"
+
+        method="POST"
+
+        style="display: inline-block; margin-top: 8px;"
+>
+<button type="submit" class="button button-small">
+
+            Redo
+</button>
+</form>
+</td>
+ 
 
                                 <td>
                                     <span class="status-badge status-{{ report['status'] }}">
