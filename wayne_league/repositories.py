@@ -1,6 +1,7 @@
 
 """SQLite database and repository operations for Wayne Sports League."""
 
+import json
 import os
 import sqlite3
 from pathlib import Path
@@ -148,11 +149,11 @@ def init_db() -> None:
         "INTEGER NOT NULL DEFAULT 0"
     )
     add_column_if_missing(
-        db, "teams", "sport",
-        "TEXT NOT NULL DEFAULT 'Football'"
+        db, "match_reports", "photos",
+        "TEXT NOT NULL DEFAULT '[]'"
     )
-
-    seed_database(db)
+ 
+    
     db.commit()
 
 
@@ -1021,4 +1022,64 @@ def delete_report(report_id: int) -> None:
     get_db().commit()
 
     if cursor.rowcount == 0:
+        raise ValueError("Report not found.")def get_report_by_id(report_id: int):
+
+    """Return a report by its ID."""
+
+    return get_db().execute(
+
+        "SELECT * FROM match_reports WHERE id = ?",
+
+        (report_id,),
+
+    ).fetchone()
+ 
+ 
+def get_report_photos(report_id: int) -> list[str]:
+
+    """Return the saved photo filenames for a report."""
+
+    report = get_report_by_id(report_id)
+ 
+    if report is None:
+
         raise ValueError("Report not found.")
+ 
+    return json.loads(report["photos"])
+ 
+ 
+def update_report_photos(
+
+    report_id: int,
+
+    photos: list[str],
+
+) -> None:
+
+    """Save the report photo list in SQLite."""
+
+    db = get_db()
+ 
+    cursor = db.execute(
+
+        """
+
+        UPDATE match_reports
+
+        SET photos = ?, updated_at = CURRENT_TIMESTAMP
+
+        WHERE id = ?
+
+        """,
+
+        (json.dumps(photos), report_id),
+
+    )
+ 
+    if cursor.rowcount == 0:
+
+        raise ValueError("Report not found.")
+ 
+    db.commit()
+
+ 
