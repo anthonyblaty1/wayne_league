@@ -14,6 +14,15 @@
 {% if current_user and current_user["role"] == "admin" %}
 
     <section class="dashboard-card">
+        <h2>Administrator Notifications</h2>
+        {% for notification in notifications %}
+            <p>{{ notification["message"] }} — {{ notification["created_at"] }}</p>
+        {% else %}
+            <p>No escalation notifications.</p>
+        {% endfor %}
+    </section>
+
+    <section class="dashboard-card">
         <h2>Submit a Report</h2>
         <p class="form-description">
             Record a match-day incident or other issue requiring attention.
@@ -186,7 +195,7 @@
 
                                 <td>
                                     <span class="status-badge status-{{ report['status'] }}">
-                                        {{ report["status"]|capitalize }}
+                                        {{ "Under Review" if report["status"] == "reviewed" else report["status"]|capitalize }}
                                     </span>
                                 </td>
 
@@ -204,7 +213,12 @@
 
                                             <option value="reviewed"
                                                 {% if report["status"] == "reviewed" %}selected{% endif %}>
-                                                Reviewed
+                                                Under Review
+                                            </option>
+
+                                            <option value="escalated"
+                                                {% if report["status"] == "escalated" %}selected{% endif %}>
+                                                Escalated
                                             </option>
 
                                             <option value="resolved"
@@ -250,3 +264,4 @@
 
 {% endif %}
 {% endblock %}
+
